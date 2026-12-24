@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Search 600 companies by current name, old name or company number — spelling mistakes included. By Filesure." />
+    <meta name="theme-color" content="#7B2CBF" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <title>Company Search — Filesure</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="./" aria-label="Filesure home">
+          <svg class="brand-mark" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true">
+            <g>
+              <rect x="2" y="2" width="7" height="7" rx="1.5" fill="#7B2CBF"/>
+              <rect x="11" y="2" width="7" height="7" rx="1.5" fill="#9D4EDD"/>
+              <rect x="20" y="2" width="7" height="7" rx="1.5" fill="#7B2CBF"/>
+              <rect x="29" y="2" width="7" height="7" rx="1.5" fill="#C77DFF"/>
+              <rect x="2" y="11" width="7" height="7" rx="1.5" fill="#9D4EDD"/>
+              <rect x="2" y="20" width="7" height="7" rx="1.5" fill="#7B2CBF"/>
+              <rect x="11" y="20" width="7" height="7" rx="1.5" fill="#C77DFF"/>
+              <rect x="20" y="20" width="7" height="7" rx="1.5" fill="#9D4EDD"/>
+              <rect x="2" y="29" width="7" height="7" rx="1.5" fill="#C77DFF"/>
+            </g>
+          </svg>
+          <span class="brand-word">FILESURE</span>
+          <span class="brand-divider" aria-hidden="true"></span>
+          <span class="brand-sub">Company Search</span>
+        </a>
+        <nav class="header-nav" aria-label="Primary">
+          <a href="#results-heading" class="nav-link is-active">Search companies</a>
+          <a href="./companies.csv" download class="nav-link nav-download">Download list (CSV)</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container">
+          <p class="eyebrow">Filesure · Company register</p>
+          <h1>Find a company, however<br class="hero-break" /> you remember it.</h1>
+          <p class="hero-sub">
+            People rarely type a name the way it&rsquo;s registered. Search by current name,
+            old name or company number &mdash; spelling mistakes included.
+          </p>
+
+          <form class="search-form" id="search-form" role="search" autocomplete="off">
+            <div class="search-box" id="search-box">
+              <svg class="search-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+              </svg>
+              <label class="sr-only" for="search-input">Search by company name, old name or company number</label>
+              <input
+                id="search-input"
+                type="search"
+                inputmode="search"
+                placeholder="Try &ldquo;bluepeaks textile&rdquo;, an old name, or a company number&hellip;"
+                aria-describedby="search-hint search-count"
+                maxlength="300"
+              />
+              <button type="button" id="clear-search" class="clear-btn" aria-label="Clear search" hidden>
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+              </button>
+              <kbd class="kbd-hint" id="kbd-hint" aria-hidden="true">/</kbd>
+            </div>
+            <p class="search-hint" id="search-hint">Tip: press <kbd>/</kbd> anywhere to search. Try a partial company number like <button type="button" class="inline-code-chip" data-example="U91543WB1991">U91543WB1991</button></p>
+          </form>
+
+          <div class="examples" aria-label="Example searches">
+            <span class="examples-label">Try:</span>
+            <button type="button" class="example-chip" data-example="bluepeaks textile">bluepeaks textile <span class="chip-tag">spelling mistake</span></button>
+            <button type="button" class="example-chip" data-example="Everline Foods">Everline Foods <span class="chip-tag">old name</span></button>
+            <button type="button" class="example-chip" data-example="U91543WB1991">U91543WB1991 <span class="chip-tag">company number</span></button>
+            <button type="button" class="example-chip" data-example="Kaveriya Trading">Kaveriya Trading <span class="chip-tag">near-twins</span></button>
+          </div>
+
+          <div class="hero-stats" aria-label="Register summary">
+            <span><strong>600</strong> companies</span>
+            <span class="dot-sep" aria-hidden="true"></span>
+            <span><strong>10</strong> states</span>
+            <span class="dot-sep" aria-hidden="true"></span>
+            <span><strong>90</strong> with a former name</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="container filters-section" aria-label="Filters">
+        <div class="filters-row">
+          <div class="filter-group" id="state-filters">
+            <span class="filter-label" id="state-label">State</span>
+            <div class="pill-row" role="group" aria-labelledby="state-label" id="state-pills"></div>
+          </div>
+          <div class="filter-group" id="status-filters">
+            <span class="filter-label" id="status-label">Status</span>
+            <div class="pill-row" role="group" aria-labelledby="status-label" id="status-pills"></div>
+          </div>
+        </div>
+        <div class="active-filters" id="active-filters" hidden></div>
+      </section>
+
+      <section class="container results-section" aria-labelledby="results-heading">
+        <div class="results-head">
+          <h2 id="results-heading" tabindex="-1">Browse companies</h2>
+          <div class="results-tools">
+            <p class="search-count" id="search-count" role="status" aria-live="polite"></p>
+            <label class="sort-label" for="sort-select">Sort
+              <select id="sort-select">
+                <option value="relevance">Most relevant</option>
+                <option value="name">Name A–Z</option>
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="capital">Highest capital</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div id="long-query-warning" class="notice notice-warning" hidden>
+          <strong>That&rsquo;s a very long search.</strong>
+          <span id="long-query-text"></span>
+        </div>
+
+        <div id="guidance-panel"></div>
+        <div id="results-grid" class="results-grid"></div>
+        <div id="no-results"></div>
+
+        <div class="show-more-wrap" id="show-more-wrap" hidden>
+          <button type="button" class="btn-secondary" id="show-more-btn">Show more results</button>
+          <p class="show-more-note" id="show-more-note"></p>
+        </div>
+      </section>
+
+      <section class="container how-section" aria-labelledby="how-heading">
+        <h2 id="how-heading">How searching works</h2>
+        <div class="how-grid">
+          <article class="how-card">
+            <div class="how-icon" aria-hidden="true">Aa</div>
+            <h3>By name, mistakes and all</h3>
+            <p>Type it the way you heard it. &ldquo;Bluepeaks&rdquo; still finds <strong>Bluepeak</strong> &mdash; small spelling differences are forgiven, and the matched part is highlighted so you can see why.</p>
+          </article>
+          <article class="how-card">
+            <div class="how-icon" aria-hidden="true">↩</div>
+            <h3>By old name</h3>
+            <p>Companies change names; paperwork often doesn&rsquo;t. Search a former name and we&rsquo;ll show the company under its current name, clearly marked &ldquo;formerly&rdquo;.</p>
+          </article>
+          <article class="how-card">
+            <div class="how-icon" aria-hidden="true">#</div>
+            <h3>By company number</h3>
+            <p>A full or partial CIN works &mdash; try the first digits you have. The number is shown on every result in a copyable chip, so near-identical names are easy to tell apart.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <svg class="brand-mark" viewBox="0 0 40 40" width="24" height="24" aria-hidden="true">
+            <g>
+              <rect x="2" y="2" width="7" height="7" rx="1.5" fill="#C77DFF"/><rect x="11" y="2" width="7" height="7" rx="1.5" fill="#9D4EDD"/><rect x="20" y="2" width="7" height="7" rx="1.5" fill="#7B2CBF"/><rect x="29" y="2" width="7" height="7" rx="1.5" fill="#C77DFF"/>
+              <rect x="2" y="11" width="7" height="7" rx="1.5" fill="#9D4EDD"/><rect x="2" y="20" width="7" height="7" rx="1.5" fill="#C77DFF"/><rect x="11" y="20" width="7" height="7" rx="1.5" fill="#9D4EDD"/><rect x="20" y="20" width="7" height="7" rx="1.5" fill="#7B2CBF"/><rect x="2" y="29" width="7" height="7" rx="1.5" fill="#7B2CBF"/>
+            </g>
+          </svg>
+          <span>FILESURE</span>
+        </div>
+        <p>Company search for CAs, lawyers and business owners. Demonstration dataset of 600 made-up companies &mdash; verify before relying on any entry.</p>
+        <p class="footer-meta">600 companies · 10 states · Data as provided in <a href="./companies.csv" download>companies.csv</a></p>
+      </div>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden>Copied</div>
+
+    <!-- Company detail drawer -->
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <aside class="detail-drawer" id="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="detail-title" hidden>
+      <div class="drawer-head">
+        <span class="drawer-eyebrow">Company detail</span>
+        <button type="button" class="drawer-close" id="drawer-close" aria-label="Close company detail">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+        </button>
+      </div>
+      <div id="detail-body"></div>
+    </aside>
+
+    <!-- Compare tray + panel -->
+    <div class="compare-tray" id="compare-tray" hidden>
+      <div class="container compare-tray-inner">
+        <div class="compare-tray-info">
+          <strong id="compare-tray-title">Compare companies</strong>
+          <span id="compare-tray-sub">Tick “Compare” on any two results to see only where they differ.</span>
+        </div>
+        <div class="compare-tray-actions">
+          <button type="button" class="btn-secondary compare-open-btn" id="compare-open-btn" disabled>Compare side-by-side</button>
+          <button type="button" class="clear-all-btn" id="compare-clear-btn">Clear</button>
+        </div>
+      </div>
+    </div>
+    <div class="drawer-backdrop" id="compare-backdrop" hidden></div>
+    <aside class="detail-drawer compare-drawer" id="compare-drawer" role="dialog" aria-modal="true" aria-labelledby="compare-title" hidden>
+      <div class="drawer-head">
+        <span class="drawer-eyebrow" id="compare-title">Compare companies</span>
+        <button type="button" class="drawer-close" id="compare-close" aria-label="Close comparison">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+        </button>
+      </div>
+      <div id="compare-body"></div>
+    </aside>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
