@@ -1,8 +1,8 @@
-import './styles.css';
+﻿import './styles.css';
 import companies from './companies.json';
 import {
   searchCompanies, suggestCorrections, closestCompanies, buildVocabulary,
-  normalize, tokens, tokenSimilarity, alnumUpper, LEGAL,
+  normalize, tokens, tokenSimilarity, alnumUpper, LEGAL, expandAbbreviations,
 } from './search.js';
 import { parseCin, STATUS_INFO, ageYears } from './cin.js';
 
@@ -121,7 +121,9 @@ function readUrl() {
   const st = p.get('status');
   if (st && STATUSES.includes(st)) state.selectedStatus = st;
   const sort = p.get('sort');
-  if (sort) state.sort = sort;
+  const VALID_SORTS = ['relevance', 'name', 'newest', 'oldest', 'capital'];
+  if (sort && VALID_SORTS.includes(sort)) state.sort = sort;
+  else state.sort = 'relevance';
   const company = p.get('company');
   if (company && companies.some((c) => c.company_number === company)) state.detailCin = company;
   const cmp = p.get('compare');
@@ -130,7 +132,7 @@ function readUrl() {
     state.compareCins = [...new Set(list)].slice(0, 3);
   }
 }
-function writeUrl() {
+function writeUrl(push = false) {
   const p = new URLSearchParams();
   if (state.query) p.set('q', state.query);
   if (state.selectedState !== 'All') p.set('state', state.selectedState);
@@ -139,7 +141,12 @@ function writeUrl() {
   if (state.detailCin) p.set('company', state.detailCin);
   if (state.compareCins.length) p.set('compare', state.compareCins.join(','));
   const qs = p.toString();
-  history.replaceState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname);
+  const url = qs ? `${location.pathname}?${qs}` : location.pathname;
+  if (push) {
+    history.pushState(null, '', url);
+  } else {
+    history.replaceState(null, '', url);
+  }
 }
 
 // ---------- filtering pipeline ----------
@@ -342,7 +349,8 @@ function openDetail(cin, triggerEl) {
   drawerEl.hidden = false;
   drawerBackdrop.hidden = false;
   document.body.style.overflow = 'hidden';
-  writeUrl();
+  writeUrl(true);
+  trapFocus(drawerEl);
   $('#drawer-close').focus();
 }
 
@@ -351,7 +359,8 @@ function closeDetail(restoreFocus = true) {
   drawerEl.hidden = true;
   drawerBackdrop.hidden = true;
   document.body.style.overflow = '';
-  writeUrl();
+  releaseFocusTrap();
+  writeUrl(true);
   if (restoreFocus && lastFocusedTrigger && document.contains(lastFocusedTrigger)) {
     lastFocusedTrigger.focus();
   }
@@ -372,6 +381,14 @@ function toggleCompare(cin) {
   writeUrl();
   renderCompareTray();
   render();
+  // Update drawer button if it's currently showing this company
+  if (state.detailCin === cin && !drawerEl.hidden) {
+    const drawerBtn = drawerEl.querySelector(`[data-compare-toggle="${CSS.escape(cin)}"]`);
+    if (drawerBtn) {
+      const inCompare = state.compareCins.includes(cin);
+      drawerBtn.textContent = inCompare ? '✓ In compare — tap to remove' : 'Add to compare';
+    }
+  }
 }
 
 function renderCompareTray() {
@@ -475,7 +492,18 @@ function renderRecents() {
 function renderPills() {
   const base = queryMatches(); // null when no query
   const baseCompanies = base ? base.map((r) => r.company) : companies;
-  const { byState, byStatus } = facetCounts(baseCompanies.map((company) => ({ company })));
+
+  // State pill counts: apply the current status filter but not the state filter.
+  const forStateCounts = state.selectedStatus !== 'All'
+    ? baseCompanies.filter((c) => c.status === state.selectedStatus)
+    : baseCompanies;
+  // Status pill counts: apply the current state filter but not the status filter.
+  const forStatusCounts = state.selectedState !== 'All'
+    ? baseCompanies.filter((c) => c.state === state.selectedState)
+    : baseCompanies;
+
+  const { byState } = facetCounts(forStateCounts.map((company) => ({ company })));
+  const { byStatus } = facetCounts(forStatusCounts.map((company) => ({ company })));
 
   statePillsEl.innerHTML = STATES.map((s) => {
     const n = byState.get(s) || 0;
@@ -532,7 +560,6 @@ function renderGuidance() {
 
 function renderStarter() {
   // A small, clearly-labelled starter selection when idle.
-  const picks = companies.filter((c) => c.old_name).slice(0, 0); // placeholder, replaced below
   const starter = [];
   // One former-name company, one Active, assorted states — deterministic picks.
   const former = companies.find((c) => c.old_name);
@@ -552,7 +579,7 @@ function render() {
   // Long-query warning (>120 chars)
   if (qRaw.length > 120) {
     longWarn.hidden = false;
-    longWarnText.innerHTML = `You typed ${qRaw.length} characters. We searched on the opening words &mdash; try a shorter name or company number for sharper results.`;
+    longWarnText.innerHTML = `You typed ${qRaw.length} characters &mdash; that&rsquo;s unusually long. Try a shorter name or company number for sharper results.`;
     searchBox.classList.add('is-invalid');
   } else {
     longWarn.hidden = true;
@@ -560,6 +587,17 @@ function render() {
   }
 
   clearBtn.hidden = !qRaw;
+
+  // Minimum length hint (< 2 chars)
+  if (q.length === 1) {
+    headingEl.textContent = 'Type at least 2 characters';
+    countEl.textContent = '';
+    guidanceEl.innerHTML = '';
+    resultsGrid.innerHTML = '';
+    noResultsEl.innerHTML = `<div class="no-results"><p>Type at least 2 characters to search.</p></div>`;
+    showMoreWrap.hidden = true;
+    return;
+  }
 
   // --- Idle state (no query, no filters) ---
   if (!q && state.selectedState === 'All' && state.selectedStatus === 'All') {
@@ -602,6 +640,10 @@ function render() {
     const closest = hasQuery ? closestCompanies(companies, q, 3) : [];
     const noQueryButFiltered = !hasQuery && hasFilters;
 
+    // Determine if the query alone would have returned results (filters are the culprit)
+    const baseMatchCount = hasQuery ? (queryMatches() || []).length : 0;
+    const filtersHidingResults = hasQuery && hasFilters && baseMatchCount > 0 && filtered.length === 0;
+
     let didYouMean = '';
     if (suggestions.length) {
       didYouMean = `<div class="did-you-mean" role="group" aria-label="Did you mean">
@@ -622,11 +664,14 @@ function render() {
 
     const headingText = noQueryButFiltered
       ? 'Nothing matches those filters'
-      : `No matches for “${esc(q)}”`;
+      : filtersHidingResults
+        ? 'No matches with current filters'
+        : `No matches for "${esc(q)}"`;
     const bodyText = noQueryButFiltered
       ? 'No companies in this register sit in that combination. Try widening one filter &mdash; or clear them both to browse everything.'
-      : 'Check the spelling, or try fewer words. An old name or a few characters of the company number often works when the full name doesn&rsquo;t.';
-
+      : filtersHidingResults
+        ? `Found ${baseMatchCount} ${baseMatchCount === 1 ? 'company' : 'companies'} for &ldquo;${esc(q)}&rdquo; but none pass your active filters. Try clearing the state or status filter.`
+        : 'Check the spelling, or try fewer words. An old name or a few characters of the company number often works when the full name doesn&rsquo;t.';
     noResultsEl.innerHTML = `<div class="no-results">
       <div class="no-results-art" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/><line x1="8.5" y1="11" x2="13.5" y2="11"/></svg>
@@ -669,14 +714,45 @@ function render() {
   }
 }
 
+// ---------- focus trap ----------
+let _trapEl = null;
+let _trapHandler = null;
+
+function trapFocus(el) {
+  releaseFocusTrap();
+  _trapEl = el;
+  const focusable = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  _trapHandler = (e) => {
+    if (e.key !== 'Tab') return;
+    const nodes = [...el.querySelectorAll(focusable)].filter((n) => !n.closest('[hidden]'));
+    if (!nodes.length) return;
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    if (e.shiftKey) {
+      if (document.activeElement === first) { e.preventDefault(); last.focus(); }
+    } else {
+      if (document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  };
+  document.addEventListener('keydown', _trapHandler);
+}
+
+function releaseFocusTrap() {
+  if (_trapHandler) document.removeEventListener('keydown', _trapHandler);
+  _trapEl = null;
+  _trapHandler = null;
+}
+
 // ---------- events ----------
 let debounce = null;
 input.addEventListener('input', () => {
   clearTimeout(debounce);
   debounce = setTimeout(() => {
+    const prev = state.query;
     state.query = input.value;
     state.visibleCount = PAGE_SIZE;
-    writeUrl();
+    // Push a new history entry when the query changes meaningfully
+    writeUrl(state.query !== prev && state.query.length >= 2);
     render();
   }, 120);
 });
@@ -687,7 +763,7 @@ $('#search-form').addEventListener('submit', (e) => {
   renderRecents();
   state.query = input.value;
   state.visibleCount = PAGE_SIZE;
-  writeUrl();
+  writeUrl(true);
   render();
   headingEl.focus({ preventScroll: true });
   document.querySelector('.results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -807,11 +883,12 @@ document.addEventListener('click', (e) => {
   const copyBtn = t.closest('[data-copy]');
   if (copyBtn) {
     const value = copyBtn.dataset.copy;
+    const originalLabel = copyBtn.textContent;
     const done = () => {
       copyBtn.textContent = 'Copied';
       copyBtn.classList.add('is-copied');
       showToast(`Copied ${value}`);
-      setTimeout(() => { copyBtn.textContent = 'Copy'; copyBtn.classList.remove('is-copied'); }, 1600);
+      setTimeout(() => { copyBtn.textContent = originalLabel; copyBtn.classList.remove('is-copied'); }, 1600);
     };
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(value).then(done).catch(() => fallbackCopy(value, done));

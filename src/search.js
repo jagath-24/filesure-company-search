@@ -1,9 +1,24 @@
-// Fuzzy company search engine — pure functions, no DOM.
+﻿// Fuzzy company search engine — pure functions, no DOM.
 // Fields searched: current name, old (former) name, company number (CIN).
 
 export const LEGAL = new Set([
   'private', 'limited', 'pvt', 'ltd', 'pte', 'india', 'indian', 'the', 'and', 'of', 'co', 'company', 'plc', 'inc', 'llp',
 ]);
+
+// Canonical expansions of common legal-suffix abbreviations so that
+// "Pvt Ltd" and "Private Limited" collapse to the same tokens.
+const ABBREV_MAP = [
+  [/\bpvt\.?\s+ltd\.?\b/gi, 'private limited'],
+  [/\bpvt\.?\s+limited\b/gi, 'private limited'],
+  [/\bp\.?\s*ltd\.?\b/gi, 'private limited'],
+  [/\bprivate\s+ltd\.?\b/gi, 'private limited'],
+];
+
+export function expandAbbreviations(s) {
+  let r = s || '';
+  for (const [pat, rep] of ABBREV_MAP) r = r.replace(pat, rep);
+  return r;
+}
 
 export function normalize(s) {
   return (s || '')
@@ -13,7 +28,6 @@ export function normalize(s) {
     .replace(/\s+/g, ' ')
     .trim();
 }
-
 export function tokens(s) {
   const n = normalize(s);
   return n ? n.split(' ') : [];
@@ -97,8 +111,10 @@ function scoreNameField(queryTokens, queryPhrase, fieldText) {
 }
 
 export function scoreCompany(company, rawQuery) {
-  const qTokens = tokens(rawQuery);
-  const qPhrase = normalize(rawQuery);
+  // Expand abbreviations so "Pvt Ltd" and "Private Limited" score equally.
+  const expandedQuery = expandAbbreviations(rawQuery);
+  const qTokens = tokens(expandedQuery);
+  const qPhrase = normalize(expandedQuery);
   const qCin = alnumUpper(rawQuery);
   const cin = alnumUpper(company.company_number);
 

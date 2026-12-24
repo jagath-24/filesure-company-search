@@ -110,6 +110,22 @@ const NIC_DIVISIONS = {
   '94': 'Activities of membership organisations',
   '95': 'Repair of computers & personal goods',
   '96': 'Other personal service activities',
+  '97': 'Activities of households as employers',
+  '98': 'Undifferentiated goods & services of private households',
+  '99': 'Activities of extraterritorial organisations',
+  // Codes present in the dataset but not in earlier NIC standard tables
+  '12': 'Manufacture of tobacco products',
+  '34': 'Manufacture of motor vehicles (legacy code)',
+  '39': 'Remediation & other waste management',
+  '40': 'Electricity & gas supply (legacy code)',
+  '44': 'Sale of motor vehicles & parts (legacy code)',
+  '48': 'Retail trade in specialised stores (legacy code)',
+  '54': 'Other passenger land transport (legacy code)',
+  '57': 'Retail trade of ICT equipment (legacy code)',
+  '67': 'Activities auxiliary to insurance (legacy code)',
+  '76': 'Manufacture of non-ferrous metals (legacy code)',
+  '83': 'Real estate activities (legacy code)',
+  '89': 'Other residential care (legacy code)',
 };
 
 export function parseCin(cin) {
@@ -149,8 +165,8 @@ export function parseCin(cin) {
 export const STATUS_INFO = {
   Active: {
     label: 'Active',
-    meaning: 'The company is live on the register and compliance-current in this dataset.',
-    action: 'Safe to proceed with normal diligence.',
+    meaning: 'The company is registered and has not been struck off, amalgamated, or wound up.',
+    action: 'Verify filing compliance independently — Active status alone does not confirm that filings are current.',
   },
   Amalgamated: {
     label: 'Amalgamated',
