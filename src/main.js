@@ -431,9 +431,12 @@ function compareRows(list) {
   });
 }
 
-function openCompare() {
+let lastFocusedComparetrigger = null;
+
+function openCompare(triggerEl) {
   const list = state.compareCins.map(companyByCin).filter(Boolean);
   if (list.length < 2) return;
+  lastFocusedComparetrigger = triggerEl || document.activeElement;
   const rows = compareRows(list);
   const diffCount = rows.filter((r) => !r.allSame).length;
   compareBody.innerHTML = `
@@ -452,6 +455,7 @@ function openCompare() {
   compareDrawer.hidden = false;
   compareBackdrop.hidden = false;
   document.body.style.overflow = 'hidden';
+  trapFocus(compareDrawer);
   $('#compare-close').focus();
 }
 
@@ -459,6 +463,10 @@ function closeCompare() {
   compareDrawer.hidden = true;
   compareBackdrop.hidden = true;
   if (drawerEl.hidden) document.body.style.overflow = '';
+  releaseFocusTrap();
+  if (lastFocusedComparetrigger && document.contains(lastFocusedComparetrigger)) {
+    lastFocusedComparetrigger.focus();
+  }
 }
 
 // ---------- recent searches ----------
@@ -913,7 +921,7 @@ $('#drawer-close').addEventListener('click', () => closeDetail());
 drawerBackdrop.addEventListener('click', () => closeDetail());
 $('#compare-close').addEventListener('click', () => closeCompare());
 compareBackdrop.addEventListener('click', () => closeCompare());
-compareOpenBtn.addEventListener('click', () => openCompare());
+compareOpenBtn.addEventListener('click', () => openCompare(compareOpenBtn));
 $('#compare-clear-btn').addEventListener('click', () => {
   state.compareCins = [];
   writeUrl();
@@ -959,9 +967,16 @@ window.addEventListener('popstate', () => {
   renderCompareTray();
   if (state.detailCin) {
     const c = companyByCin(state.detailCin);
-    if (c) { detailBody.innerHTML = detailHTML(c); drawerEl.hidden = false; drawerBackdrop.hidden = false; document.body.style.overflow = 'hidden'; }
+    if (c) {
+      detailBody.innerHTML = detailHTML(c);
+      drawerEl.hidden = false;
+      drawerBackdrop.hidden = false;
+      document.body.style.overflow = 'hidden';
+      trapFocus(drawerEl);
+    }
   } else if (!drawerEl.hidden) {
     drawerEl.hidden = true; drawerBackdrop.hidden = true; document.body.style.overflow = '';
+    releaseFocusTrap();
   }
   render();
 });

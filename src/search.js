@@ -12,6 +12,10 @@ const ABBREV_MAP = [
   [/\bpvt\.?\s+limited\b/gi, 'private limited'],
   [/\bp\.?\s*ltd\.?\b/gi, 'private limited'],
   [/\bprivate\s+ltd\.?\b/gi, 'private limited'],
+  // LLP: normalize so "LLP" searches match "Limited Liability Partnership" names and vice versa.
+  [/\bllp\b/gi, 'limited liability partnership'],
+  // Nidhi: common entity type in this dataset; keep as-is but also handle common abbreviation.
+  [/\bnidhi\s+ltd\.?\b/gi, 'nidhi limited'],
 ];
 
 export function expandAbbreviations(s) {
@@ -112,11 +116,15 @@ function scoreNameField(queryTokens, queryPhrase, fieldText) {
 
 export function scoreCompany(company, rawQuery) {
   // Expand abbreviations so "Pvt Ltd" and "Private Limited" score equally.
+  // Also expand the company names so "LLP" in a name matches an "llp" query
+  // that has been expanded to "limited liability partnership".
   const expandedQuery = expandAbbreviations(rawQuery);
   const qTokens = tokens(expandedQuery);
   const qPhrase = normalize(expandedQuery);
   const qCin = alnumUpper(rawQuery);
   const cin = alnumUpper(company.company_number);
+  const expandedName = expandAbbreviations(company.name);
+  const expandedOldName = company.old_name ? expandAbbreviations(company.old_name) : null;
 
   let best = 0;
   let matchedField = null; // 'name' | 'old_name' | 'cin'
@@ -129,7 +137,7 @@ export function scoreCompany(company, rawQuery) {
     best = 120 + qCin.length; matchedField = 'cin';
   }
 
-  const nameScore = scoreNameField(qTokens, qPhrase, company.name);
+  const nameScore = scoreNameField(qTokens, qPhrase, expandedName);
   if (nameScore > best) { best = nameScore; matchedField = 'name'; }
 
   // Missing-space queries ("bluepeaktextiles", "kaveriyatradng"): compare the
@@ -138,13 +146,13 @@ export function scoreCompany(company, rawQuery) {
   if (qTokens.length === 1 && qTokens[0].length >= 8) {
     const squashedQ = qTokens[0];
     const squashField = (text) => tokens(text).filter((t) => !isLegal(t)).join('');
-    const nameSquash = squashField(company.name);
+    const nameSquash = squashField(expandedName);
     if (nameSquash && (nameSquash.includes(squashedQ) || tokenSimilarity(squashedQ, nameSquash) >= 0.72)) {
       const s = 78;
       if (s > best) { best = s; matchedField = 'name'; }
     }
-    if (company.old_name) {
-      const oldSquash = squashField(company.old_name);
+    if (expandedOldName) {
+      const oldSquash = squashField(expandedOldName);
       if (oldSquash && (oldSquash.includes(squashedQ) || tokenSimilarity(squashedQ, oldSquash) >= 0.72)) {
         const s = 78;
         if (s > best) { best = s; matchedField = 'old_name'; }
@@ -152,10 +160,10 @@ export function scoreCompany(company, rawQuery) {
     }
   }
 
-  if (company.old_name) {
+  if (expandedOldName) {
     // Old-name matches score on par with current-name matches: users searching
     // an old name should land on the company, with a clear "formerly" note.
-    const oldScore = scoreNameField(qTokens, qPhrase, company.old_name);
+    const oldScore = scoreNameField(qTokens, qPhrase, expandedOldName);
     if (oldScore > best) { best = oldScore; matchedField = 'old_name'; }
   }
 
