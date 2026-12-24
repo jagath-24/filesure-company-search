@@ -464,6 +464,8 @@ function closeCompare() {
   compareBackdrop.hidden = true;
   if (drawerEl.hidden) document.body.style.overflow = '';
   releaseFocusTrap();
+  // Re-trap the detail drawer if it's still open (singleton trap was released by openCompare).
+  if (!drawerEl.hidden) trapFocus(drawerEl);
   if (lastFocusedComparetrigger && document.contains(lastFocusedComparetrigger)) {
     lastFocusedComparetrigger.focus();
   }
@@ -629,6 +631,7 @@ function render() {
   } else {
     base = queryMatches() || [];
   }
+  const baseMatchCount = base.length;
   const filtered = applyFilters(base.map((r) => r.company)).map((company) => {
     const found = base.find((r) => r.company === company);
     return found || { company, score: 0, matchedField: null };
@@ -649,7 +652,6 @@ function render() {
     const noQueryButFiltered = !hasQuery && hasFilters;
 
     // Determine if the query alone would have returned results (filters are the culprit)
-    const baseMatchCount = hasQuery ? (queryMatches() || []).length : 0;
     const filtersHidingResults = hasQuery && hasFilters && baseMatchCount > 0 && filtered.length === 0;
 
     let didYouMean = '';
@@ -990,5 +992,5 @@ renderCompareTray();
 render();
 if (state.detailCin) {
   const c = companyByCin(state.detailCin);
-  if (c) { detailBody.innerHTML = detailHTML(c); drawerEl.hidden = false; drawerBackdrop.hidden = false; document.body.style.overflow = 'hidden'; }
+  if (c) { detailBody.innerHTML = detailHTML(c); drawerEl.hidden = false; drawerBackdrop.hidden = false; document.body.style.overflow = 'hidden'; trapFocus(drawerEl); }
 }

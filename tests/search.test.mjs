@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import companies from '../src/companies.json' with { type: 'json' };
-import { searchCompanies, suggestCorrections, normalize, levenshtein } from '../src/search.js';
+import { searchCompanies, suggestCorrections, normalize, levenshtein, scoreCompany, MATCH_THRESHOLD } from '../src/search.js';
 
 test('levenshtein basics', () => {
   assert.equal(levenshtein('bluepeak', 'bluepeak'), 0);
@@ -96,4 +96,13 @@ test('missing-space query still finds the company', () => {
   const r = searchCompanies(companies, 'bluepeaktextiles');
   assert.ok(r.length >= 1, 'expected a result for squashed query');
   assert.ok(r.some((x) => /bluepeak/i.test(x.company.name)));
+});
+
+test('LLP query scores a Limited Liability Partnership company above threshold', () => {
+  // No LLP companies in the fixture, so verify scoring directly.
+  // expandAbbreviations turns 'LLP' into 'limited liability partnership'; after removing
+  // 'llp' from LEGAL, 'liability' and 'partnership' are weighted at 1.0 not 0.25.
+  const fakeCompany = { company_number: 'TEST', name: 'Bluepeak Limited Liability Partnership', old_name: null };
+  const { score } = scoreCompany(fakeCompany, 'LLP');
+  assert.ok(score >= MATCH_THRESHOLD, `expected score >= ${MATCH_THRESHOLD}, got ${score}`);
 });

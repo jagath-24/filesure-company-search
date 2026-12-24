@@ -2,7 +2,7 @@
 // Fields searched: current name, old (former) name, company number (CIN).
 
 export const LEGAL = new Set([
-  'private', 'limited', 'pvt', 'ltd', 'pte', 'india', 'indian', 'the', 'and', 'of', 'co', 'company', 'plc', 'inc', 'llp',
+  'private', 'limited', 'pvt', 'ltd', 'pte', 'india', 'indian', 'the', 'and', 'of', 'co', 'company', 'plc', 'inc',
 ]);
 
 // Canonical expansions of common legal-suffix abbreviations so that
